@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         酷澎只留三折以下
 // @namespace    https://github.com/JJptt1980
-// @version      1.34.0
+// @version      1.34.1
 // @description  酷澎搜尋頁、分類頁只顯示打到指定折數以下的商品（預設三折，紅框），可自動翻頁、收集清單、一鍵全部開啟、自動勾火箭速配、排隊搜尋多個商品；右下角工具列操作
 // @match        *://www.tw.coupang.com/search*
 // @match        *://www.tw.coupang.com/categories/*
@@ -95,7 +95,7 @@
     if (typeof GM !== 'undefined' && GM && typeof GM.xmlHttpRequest === 'function') return GM.xmlHttpRequest(o);
     fetch(o.url, { method: o.method, body: o.data }).then(r => r.text()).then(t => o.onload && o.onload({ responseText: t })).catch(() => o.onerror && o.onerror());
   };
-  const VER = '1.34.0';   // 同步訊息帶版本號，從頻道就看得出每台跑哪一版
+  const VER = '1.34.1';   // 同步訊息帶版本號，從頻道就看得出每台跑哪一版
   const DEV = ls.get('cp30dev', '') || (() => { const d = (matchMedia('(pointer: coarse)').matches ? 'phone-' : 'pc-') + Math.random().toString(36).slice(2, 8); ls.set('cp30dev', d); return d; })();
   const syncSend = ev => {
     if (!syncOn) return;
@@ -168,7 +168,11 @@
   // 挑下一個字：①清單順序裡今天還沒有任何一台搜過的 →②都搜過了就挑最久沒搜的（剛搜完的那個盡量不連搜）
   const pickNext = skip => {
     const kws = kwList(); if (!kws.length) return '';
-    const fresh = kws.find(k => !doneToday(k) && k !== skip); if (fresh) return fresh;
+    const fl = kws.filter(k => !doneToday(k) && k !== skip);
+    if (fl.length) {   // 1.34.1：依裝置代號從前 3 個裡挑一個，多台同時按也不會挑到同一個
+      const h = [...DEV].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+      return fl[h % Math.min(3, fl.length)];
+    }
     const m = ls.get('cp30kwt', {}), pool = kws.length > 1 ? kws.filter(k => k !== skip) : kws;
     return pool.reduce((a, b) => ((m[b] || 0) < (m[a] || 0) ? b : a));
   };
@@ -670,11 +674,17 @@
       if (ss.get('cp30auto')) { stopAuto('你按了停止'); return; }
       update(); return;
     }
-    const kw = pickNext();
-    if (!kw) { toast('先在「排隊」輸入要搜的商品'); showMulti(); return; }
+    if (!pickNext()) { toast('先在「排隊」輸入要搜的商品'); showMulti(); return; }
+    if (!syncOn) toast('這台還沒設定同步，會跟別台搜到同樣的字：請點一次設定連結');
     ss.set('cp30chain', '1'); setQueue([]); ss.set('cp30run', String(Date.now()));
     if (ss.get('cp30auto')) { toast('這個搜完會自動接著搜下一個'); update(); return; }   // 正在翻：翻完再接
-    log('自動接著搜：從「' + kw + '」開始'); goKeyword(kw);
+    // 1.34.1：先收一次頻道、隨機等 1～3 秒再挑，別台剛按下去的「我來搜」才收得到
+    syncPoll(); toast('挑字中…'); update();
+    setTimeout(() => {
+      if (!ss.get('cp30chain')) return;
+      const kw = pickNext(); if (!kw) return;
+      log('自動接著搜：從「' + kw + '」開始'); goKeyword(kw);
+    }, 1000 + Math.random() * 2000);
   };
   autoBtn.onclick = () => {
     if (nextAt) { clearTimeout(nextT); nextAt = 0; ss.set('cp30next', null); ss.set('cp30chain', null); setQueue([]); ss.set('cp30run', null); toast('已取消排隊'); update(); return; }
@@ -819,7 +829,7 @@
       location.reload();
     };
     body.appendChild(foot);
-    body.appendChild(el('div', 'margin-top:12px;text-align:center;font-size:12px;color:' + C.gray, '版本 ' + VER + ' · 裝置 ' + DEV));   // 1.33.1：一眼看出是不是新版
+    body.appendChild(el('div', 'margin-top:12px;text-align:center;font-size:12px;color:' + C.gray, '版本 ' + VER + ' · 裝置 ' + DEV + ' · 同步' + (syncOn ? '已設定' : '沒設定（點一次設定連結）')));   // 1.33.1：一眼看出是不是新版
     pn.appendChild(body);
     showPanel(pn);
   });
