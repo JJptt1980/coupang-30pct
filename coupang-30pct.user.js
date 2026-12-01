@@ -8,8 +8,8 @@
 // @match        *://tw.coupang.com/search*
 // @match        *://tw.coupang.com/categories/*
 // @run-at       document-idle
-// @updateURL    http://127.0.0.1:8765/coupang-30pct.user.js
-// @downloadURL  http://127.0.0.1:8765/coupang-30pct.user.js
+// @updateURL    https://raw.githubusercontent.com/JJptt1980/coupang-30pct/main/coupang-30pct.user.js
+// @downloadURL  https://raw.githubusercontent.com/JJptt1980/coupang-30pct/main/coupang-30pct.user.js
 // @grant        GM_openInTab
 // @grant        GM_notification
 // @grant        GM_xmlhttpRequest
