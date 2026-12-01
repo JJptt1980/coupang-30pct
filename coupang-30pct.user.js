@@ -1,15 +1,15 @@
 // ==UserScript==
 // @name         酷澎只留三折以下
 // @namespace    https://github.com/JJptt1980
-// @version      1.34.1
+// @version      1.34.2
 // @description  酷澎搜尋頁、分類頁只顯示打到指定折數以下的商品（預設三折，紅框），可自動翻頁、收集清單、一鍵全部開啟、自動勾火箭速配、排隊搜尋多個商品；右下角工具列操作
 // @match        *://www.tw.coupang.com/search*
 // @match        *://www.tw.coupang.com/categories/*
 // @match        *://tw.coupang.com/search*
 // @match        *://tw.coupang.com/categories/*
 // @run-at       document-idle
-// @updateURL    https://raw.githubusercontent.com/JJptt1980/coupang-30pct/main/coupang-30pct.user.js
-// @downloadURL  https://raw.githubusercontent.com/JJptt1980/coupang-30pct/main/coupang-30pct.user.js
+// @updateURL    https://raw.githubusercontent.com/JJptt1980/userscripts/main/coupang-30pct.user.js
+// @downloadURL  https://raw.githubusercontent.com/JJptt1980/userscripts/main/coupang-30pct.user.js
 // @grant        GM_openInTab
 // @grant        GM_notification
 // @grant        GM_xmlhttpRequest
@@ -95,7 +95,7 @@
     if (typeof GM !== 'undefined' && GM && typeof GM.xmlHttpRequest === 'function') return GM.xmlHttpRequest(o);
     fetch(o.url, { method: o.method, body: o.data }).then(r => r.text()).then(t => o.onload && o.onload({ responseText: t })).catch(() => o.onerror && o.onerror());
   };
-  const VER = '1.34.1';   // 同步訊息帶版本號，從頻道就看得出每台跑哪一版
+  const VER = '1.34.2';   // 同步訊息帶版本號，從頻道就看得出每台跑哪一版
   const DEV = ls.get('cp30dev', '') || (() => { const d = (matchMedia('(pointer: coarse)').matches ? 'phone-' : 'pc-') + Math.random().toString(36).slice(2, 8); ls.set('cp30dev', d); return d; })();
   const syncSend = ev => {
     if (!syncOn) return;
@@ -829,7 +829,20 @@
       location.reload();
     };
     body.appendChild(foot);
-    body.appendChild(el('div', 'margin-top:12px;text-align:center;font-size:12px;color:' + C.gray, '版本 ' + VER + ' · 裝置 ' + DEV + ' · 同步' + (syncOn ? '已設定' : '沒設定（點一次設定連結）')));   // 1.33.1：一眼看出是不是新版
+    const verLine = el('div', 'margin-top:12px;text-align:center;font-size:12px;color:' + C.gray, '版本 ' + VER + ' · 裝置 ' + DEV + ' · 同步' + (syncOn ? '已設定' : '沒設定'));   // 1.33.1：一眼看出是不是新版
+    body.appendChild(verLine);
+    // 1.34.2：同步碼可以在這裡自己輸入（公開版不含同步頻道；也可以點一次設定連結）
+    const syncLink = link(syncOn ? '更換同步碼' : '輸入同步碼');
+    syncLink.style.cssText += ';display:block;text-align:center;margin-top:6px;font-size:13px';
+    syncLink.onclick = e => {
+      e.preventDefault();
+      const v = (prompt('貼上同步碼（跟其他手機、Mac 一樣的那串，cp30- 開頭）', '') || '').trim().replace(/^.*cp30sync=/, '');
+      if (!v) return;
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(v)) { toast('同步碼格式不對'); return; }
+      try { localStorage.setItem('cp30synckey', v); } catch (e2) {}
+      ss.set('cp30panel', null); location.reload();
+    };
+    body.appendChild(syncLink);
     pn.appendChild(body);
     showPanel(pn);
   });
